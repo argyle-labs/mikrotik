@@ -10,5 +10,5 @@ fn main() -> plugin_toolkit::anyhow::Result<()> {
     Plugin::named("mikrotik")
         .version(env!("CARGO_PKG_VERSION"))
         .service(MikrotikBackend::new("mikrotik"))
-        .serve()
+        .serve(&plugin_toolkit::tool_registry::INVENTORY_DISPATCHER)
 }
