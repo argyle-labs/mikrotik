@@ -186,7 +186,7 @@ pub struct EndpointArgs {
     role = "read",
     description = "List switch ports: name, type, link, speed, enabled, comment and PVID."
 )]
-async fn interface_list(args: EndpointArgs, _ctx: &ToolCtx) -> Result<Vec<Port>> {
+async fn mikrotik_interface_list(args: EndpointArgs, _ctx: &ToolCtx) -> Result<Vec<Port>> {
     Ok(snapshot(&args.name).await?.ports())
 }
 
@@ -197,7 +197,7 @@ async fn interface_list(args: EndpointArgs, _ctx: &ToolCtx) -> Result<Vec<Port>>
     role = "read",
     description = "Show VLAN filtering state, the VLAN table with member ports, and per-port ingress VLAN handling."
 )]
-async fn vlan_list(args: EndpointArgs, _ctx: &ToolCtx) -> Result<VlanReport> {
+async fn mikrotik_vlan_list(args: EndpointArgs, _ctx: &ToolCtx) -> Result<VlanReport> {
     Ok(snapshot(&args.name).await?.vlans())
 }
 
@@ -208,7 +208,7 @@ async fn vlan_list(args: EndpointArgs, _ctx: &ToolCtx) -> Result<VlanReport> {
     role = "read",
     description = "Show model, OS version, RouterBOOT firmware, serial, uptime and identity."
 )]
-async fn system_detail(args: EndpointArgs, _ctx: &ToolCtx) -> Result<SystemDetail> {
+async fn mikrotik_system_detail(args: EndpointArgs, _ctx: &ToolCtx) -> Result<SystemDetail> {
     Ok(snapshot(&args.name).await?.system())
 }
 
@@ -219,7 +219,7 @@ async fn system_detail(args: EndpointArgs, _ctx: &ToolCtx) -> Result<SystemDetai
     role = "read",
     description = "List management services with their allowed source addresses and TLS certificate."
 )]
-async fn service_list(args: EndpointArgs, _ctx: &ToolCtx) -> Result<Vec<Service>> {
+async fn mikrotik_service_list(args: EndpointArgs, _ctx: &ToolCtx) -> Result<Vec<Service>> {
     Ok(snapshot(&args.name).await?.services())
 }
 
@@ -230,6 +230,6 @@ async fn service_list(args: EndpointArgs, _ctx: &ToolCtx) -> Result<Vec<Service>
     role = "read",
     description = "Audit one device read-only and return typed findings with evidence and remediation steps."
 )]
-async fn security_audit(args: EndpointArgs, _ctx: &ToolCtx) -> Result<Vec<AuditFinding>> {
+async fn mikrotik_security_audit(args: EndpointArgs, _ctx: &ToolCtx) -> Result<Vec<AuditFinding>> {
     audit_endpoint(&args.name).await
 }

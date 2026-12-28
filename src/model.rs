@@ -10,7 +10,7 @@ pub enum Os {
 }
 
 impl std::str::FromStr for Os {
-    type Err = anyhow::Error;
+    type Err = plugin_toolkit::anyhow::Error;
 
     fn from_str(s: &str) -> Result<Self> {
         match s.trim().to_ascii_lowercase().as_str() {
