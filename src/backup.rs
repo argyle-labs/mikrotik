@@ -8,7 +8,7 @@ use plugin_toolkit::json::JsonRpcValue;
 use plugin_toolkit::prelude::*;
 use plugin_toolkit::reactor::block_on;
 
-use crate::swos::BACKUP_PATH;
+use crate::swos::{wire, BACKUP_PATH};
 use crate::tools::{connect, endpoint_db, Access, Device};
 
 pub const KIND: &str = "mikrotik";
@@ -34,19 +34,35 @@ pub fn artifact(device: &Device) -> &'static str {
     }
 }
 
-async fn capture(device: &Device) -> Result<Vec<u8>> {
-    match device {
-        Device::RouterOs(d) => Ok(d.export().await?.into_bytes()),
-        Device::SwOs(d) => d.get_bytes(BACKUP_PATH).await,
+fn validate(file: &str, payload: &[u8]) -> Result<()> {
+    if payload.iter().all(u8::is_ascii_whitespace) {
+        bail!("{file} is empty");
+    }
+    let text = std::str::from_utf8(payload).with_context(|| format!("{file} is not UTF-8"))?;
+    if file == SWOS_BACKUP {
+        wire::parse(text)
+            .map(drop)
+            .with_context(|| format!("{file} is not a SwOS backup"))
+    } else if text.trim_start().starts_with('#') {
+        Ok(())
+    } else {
+        bail!("{file} does not start with a RouterOS export header")
     }
 }
 
+async fn capture(device: &Device) -> Result<Vec<u8>> {
+    let payload = match device {
+        Device::RouterOs(d) => d.export().await?.into_bytes(),
+        Device::SwOs(d) => d.get_bytes(BACKUP_PATH).await?,
+    };
+    validate(artifact(device), &payload)?;
+    Ok(payload)
+}
+
 async fn apply(device: &Device, payload: &[u8]) -> Result<()> {
+    validate(artifact(device), payload)?;
     match device {
-        Device::RouterOs(d) => {
-            d.import(std::str::from_utf8(payload).context("export.rsc is not UTF-8")?)
-                .await
-        }
+        Device::RouterOs(d) => d.restore(&String::from_utf8_lossy(payload)).await,
         Device::SwOs(d) => d.restore(payload).await,
     }
 }
@@ -61,13 +77,13 @@ pub fn outcome(file: &str, payload: &[u8]) -> BackupOutcome {
 
 fn verify(file: &str, payload: &[u8], recorded: Option<&str>) -> Result<()> {
     let actual = format!("sha256:{}", sha256_hex(payload));
-    match recorded {
-        Some(expected) if expected.trim() != actual => bail!(
-            "{file}: checksum {actual} does not match recorded {}",
-            expected.trim()
-        ),
-        _ => Ok(()),
+    let Some(expected) = recorded.map(str::trim) else {
+        bail!("{file}: no recorded checksum; refusing to restore an unverified payload");
+    };
+    if expected != actual {
+        bail!("{file}: checksum {actual} does not match recorded {expected}");
     }
+    Ok(())
 }
 
 fn checksum_file(file: &str) -> String {
@@ -119,7 +135,11 @@ impl BackupKindPlugin for MikrotikBackup {
             let file = artifact(&device);
             let payload =
                 std::fs::read(payload_dir.join(file)).with_context(|| format!("read {file}"))?;
-            let recorded = std::fs::read_to_string(payload_dir.join(checksum_file(file))).ok();
+            let recorded = match std::fs::read_to_string(payload_dir.join(checksum_file(file))) {
+                Ok(sum) => Some(sum),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+                Err(e) => return Err(anyhow!("read {file} checksum: {e}")),
+            };
             verify(file, &payload, recorded.as_deref())?;
             apply(&device, &payload).await
         })
@@ -151,7 +171,20 @@ mod tests {
         )
         .is_ok());
         assert!(verify(ROUTEROS_EXPORT, b"tampered", good.as_deref()).is_err());
-        assert!(verify(ROUTEROS_EXPORT, b"no record", None).is_ok());
+        assert!(verify(ROUTEROS_EXPORT, b"no record", None).is_err());
+    }
+
+    #[test]
+    fn payloads_must_look_like_their_artifact() {
+        assert!(validate(
+            ROUTEROS_EXPORT,
+            b"# 2026-12-27 by RouterOS 7.20.6\n/system identity"
+        )
+        .is_ok());
+        assert!(validate(ROUTEROS_EXPORT, b"<html>login</html>").is_err());
+        assert!(validate(ROUTEROS_EXPORT, b"  \n").is_err());
+        assert!(validate(SWOS_BACKUP, b"{sys.b:{F:'706564726f'}}").is_ok());
+        assert!(validate(SWOS_BACKUP, b"<html>login</html>").is_err());
     }
 
     #[test]

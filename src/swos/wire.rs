@@ -259,10 +259,10 @@ impl SwValue {
         }
     }
 
-    pub fn items(&self) -> &[Self] {
+    pub fn items(&self) -> Result<&[Self], FieldError> {
         match self {
-            Self::List(items) => items,
-            _ => &[],
+            Self::List(items) => Ok(items),
+            _ => Self::mismatch("(table)", "a list"),
         }
     }
 }

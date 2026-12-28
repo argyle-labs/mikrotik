@@ -97,10 +97,9 @@ impl Device {
         match self {
             Self::RouterOs(d) => Ok(Snapshot::RouterOs(Box::new(d.snapshot().await?))),
             Self::SwOs(d) => {
-                let model = d.get("/sys.b").await?.text("i07")?;
-                Ok(Snapshot::SwOs(Box::new(
-                    d.snapshot(swos_latest(&model).await).await?,
-                )))
+                let mut snap = d.snapshot().await?;
+                snap.latest_version = swos_latest(&snap.sys.model).await;
+                Ok(Snapshot::SwOs(Box::new(snap)))
             }
         }
     }
@@ -147,24 +146,26 @@ async fn snapshot(name: &str) -> Result<Snapshot> {
     connect(name, Access::Read).await?.snapshot().await
 }
 
-fn password_fingerprint(name: &str) -> Result<String> {
-    Ok(sha256_hex(
-        secret(name, "password")?.expose_secret().as_bytes(),
-    ))
+fn password_fingerprints(name: &str) -> Vec<String> {
+    [Access::Read, Access::Admin]
+        .into_iter()
+        .filter_map(|access| secret(name, access.fields().1).ok())
+        .map(|password| sha256_hex(password.expose_secret().as_bytes()))
+        .collect()
 }
 
 pub fn shared_password_with(name: &str) -> Result<Vec<String>> {
-    let mine = password_fingerprint(name)?;
-    let mut shared = Vec::new();
-    for other in endpoint_db::list()?
+    let mine = password_fingerprints(name);
+    Ok(endpoint_db::list()?
         .into_iter()
         .filter(|r| r.enabled && r.name != name)
-    {
-        if password_fingerprint(&other.name)? == mine {
-            shared.push(other.name);
-        }
-    }
-    Ok(shared)
+        .filter(|r| {
+            password_fingerprints(&r.name)
+                .iter()
+                .any(|theirs| mine.contains(theirs))
+        })
+        .map(|r| r.name)
+        .collect())
 }
 
 pub async fn audit_endpoint(name: &str) -> Result<Vec<AuditFinding>> {

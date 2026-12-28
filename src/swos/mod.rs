@@ -52,7 +52,10 @@ impl Link {
     }
 
     pub fn all_ports(&self) -> u64 {
-        (1u64 << self.names.len()) - 1
+        u32::try_from(self.names.len())
+            .ok()
+            .and_then(|n| 1u64.checked_shl(n))
+            .map_or(u64::MAX, |bit| bit - 1)
     }
 }
 
@@ -81,7 +84,7 @@ pub struct VlanEntry {
 
 impl VlanEntry {
     pub fn table(v: &SwValue) -> Result<Vec<Self>, FieldError> {
-        v.items()
+        v.items()?
             .iter()
             .map(|e| {
                 Ok(Self {
@@ -250,7 +253,7 @@ impl SwOs {
         Ok(wire::parse(&String::from_utf8_lossy(&body))?)
     }
 
-    pub async fn snapshot(&self, latest_version: Option<String>) -> Result<Snapshot> {
+    pub async fn snapshot(&self) -> Result<Snapshot> {
         Ok(Snapshot {
             link: Link::from_wire(&self.get("/link.b").await?)?,
             fwd: Fwd::from_wire(&self.get("/fwd.b").await?)?,
@@ -258,7 +261,7 @@ impl SwOs {
             sys: Sys::from_wire(&self.get("/sys.b").await?)?,
             rstp_ports: self.get("/rstp.b").await?.num("i01")?,
             snmp: Snmp::from_wire(&self.get("/snmp.b").await?)?,
-            latest_version,
+            latest_version: None,
         })
     }
 
@@ -290,7 +293,7 @@ impl SwOs {
 pub fn latest_version_url(model: &str) -> Option<String> {
     let family = model.split('-').next()?.to_ascii_lowercase();
     Some(format!(
-        "http://upgrade.mikrotik.com/swoslite/{family}g/LATEST"
+        "https://upgrade.mikrotik.com/swoslite/{family}g/LATEST"
     ))
 }
 
@@ -507,7 +510,7 @@ pub mod tests {
     fn upgrade_url_follows_the_model_family() {
         assert_eq!(
             latest_version_url("CSS610-8G-2S+").as_deref(),
-            Some("http://upgrade.mikrotik.com/swoslite/css610g/LATEST")
+            Some("https://upgrade.mikrotik.com/swoslite/css610g/LATEST")
         );
     }
 }
