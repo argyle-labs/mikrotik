@@ -138,7 +138,7 @@ impl Parser<'_> {
         self.pos += 1;
         let hex = self.take_while(|b| b.is_ascii_hexdigit()).to_owned();
         self.eat(b'\'', "a closing `'`")?;
-        if hex.len() % 2 == 0 {
+        if hex.len().is_multiple_of(2) {
             Ok(SwValue::Hex(hex))
         } else {
             Err(self.error("an even number of hex digits"))
