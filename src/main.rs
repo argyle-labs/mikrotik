@@ -5,7 +5,6 @@ use plugin_toolkit::plugin::Plugin;
 
 fn main() -> plugin_toolkit::anyhow::Result<()> {
     Plugin::named(tools::PLUGIN)
-        .version(env!("CARGO_PKG_VERSION"))
         .service(MikrotikBackend::new(tools::PLUGIN))
         .tools(["mikrotik."])
         .security(ConfigAudit)
