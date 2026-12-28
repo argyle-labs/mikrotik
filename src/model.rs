@@ -2,7 +2,7 @@ use plugin_toolkit::contract::security::Severity;
 use plugin_toolkit::prelude::*;
 
 #[orca_struct]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Copy, PartialEq, Eq)]
 #[orca(rename_all = "lowercase")]
 pub enum Os {
     Routeros,
@@ -22,7 +22,7 @@ impl std::str::FromStr for Os {
 }
 
 #[orca_struct]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 #[orca(rename_all = "camelCase", description = "One switch port.")]
 pub struct Port {
     pub name: String,
@@ -48,7 +48,7 @@ pub struct Port {
 }
 
 #[orca_struct]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 #[orca(rename_all = "camelCase", description = "One VLAN table entry.")]
 pub struct Vlan {
     pub id: u16,
@@ -59,7 +59,7 @@ pub struct Vlan {
 }
 
 #[orca_struct]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 #[orca(
     rename_all = "camelCase",
     description = "Ingress VLAN handling for one port."
@@ -82,7 +82,7 @@ pub struct PortVlan {
 }
 
 #[orca_struct]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 #[orca(
     rename_all = "camelCase",
     description = "VLAN configuration of one device."
@@ -95,7 +95,7 @@ pub struct VlanReport {
 }
 
 #[orca_struct]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 #[orca(
     rename_all = "camelCase",
     description = "Identity and software of one device."
@@ -123,7 +123,7 @@ pub struct SystemDetail {
 }
 
 #[orca_struct]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 #[orca(
     rename_all = "camelCase",
     description = "One management service and who may reach it."
@@ -144,7 +144,7 @@ pub struct Service {
 }
 
 #[orca_struct]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Copy, PartialEq, Eq, Hash)]
 #[orca(rename_all = "snake_case")]
 pub enum FindingId {
     VlanFilteringOff,
@@ -209,7 +209,7 @@ impl FindingId {
 }
 
 #[orca_struct]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 #[orca(
     rename_all = "camelCase",
     description = "One security audit finding on one device."
