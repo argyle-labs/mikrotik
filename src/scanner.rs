@@ -7,41 +7,49 @@ use plugin_toolkit::prelude::*;
 use crate::model::AuditFinding;
 use crate::tools::{audit_endpoint, endpoint_db};
 
-#[orca_struct(deserialize_only, no_schema)]
+#[derive(Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "camelCase")]
 pub struct Claim {
     pub id: String,
-    #[orca(default)]
+    #[serde(default)]
     pub native_id: String,
-    #[orca(default)]
+    #[serde(default)]
     pub provider_instance: String,
-    #[orca(default)]
+    #[serde(default)]
     pub children: Vec<Claim>,
 }
 
-#[orca_struct(deserialize_only, no_schema)]
-#[serde(tag = "nodeType", rename_all = "snake_case")]
+#[derive(Deserialize)]
+#[serde(
+    crate = "plugin_toolkit::serde",
+    tag = "nodeType",
+    rename_all = "snake_case"
+)]
 enum Source {
     Claim(Claim),
     #[serde(other)]
     Other,
 }
 
-#[orca_struct(deserialize_only, no_schema)]
+#[derive(Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "camelCase")]
 struct Node {
     source: Source,
-    #[orca(default)]
+    #[serde(default)]
     children: Vec<Node>,
 }
 
-#[orca_struct(deserialize_only, no_schema)]
+#[derive(Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "camelCase")]
 struct Cluster {
-    #[orca(default)]
+    #[serde(default)]
     roots: Vec<Node>,
 }
 
-#[orca_struct(deserialize_only, no_schema)]
+#[derive(Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "camelCase")]
 struct Topology {
-    #[orca(default)]
+    #[serde(default)]
     clusters: Vec<Cluster>,
 }
 

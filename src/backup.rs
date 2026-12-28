@@ -108,7 +108,7 @@ impl BackupKindPlugin for MikrotikBackup {
                 std::fs::write(payload_dir.join(checksum_file(file)), sum)
                     .with_context(|| format!("write {file} checksum"))?;
             }
-            Ok::<_, anyhow::Error>(out)
+            Ok::<_, plugin_toolkit::anyhow::Error>(out)
         })
         .map_err(|e| format!("{e:#}"))
     }

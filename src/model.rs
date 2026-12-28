@@ -1,7 +1,8 @@
 use plugin_toolkit::contract::security::Severity;
 use plugin_toolkit::prelude::*;
 
-#[orca_struct(copy, eq)]
+#[orca_struct]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[orca(rename_all = "lowercase")]
 pub enum Os {
     Routeros,
@@ -20,7 +21,9 @@ impl std::str::FromStr for Os {
     }
 }
 
-#[orca_struct(eq, description = "One switch port.")]
+#[orca_struct]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[orca(rename_all = "camelCase", description = "One switch port.")]
 pub struct Port {
     pub name: String,
     #[orca(description = "Interface type: `ether`, `sfp`, `bridge`, `vxlan`, ...")]
@@ -28,18 +31,25 @@ pub struct Port {
     #[orca(description = "Link is up.")]
     pub link: bool,
     #[orca(
-        optional,
+        default,
+        skip_if_none,
         description = "Negotiated speed, when the device reports it on a read."
     )]
     pub speed: Option<String>,
     pub enabled: bool,
-    #[orca(optional)]
+    #[orca(default, skip_if_none)]
     pub comment: Option<String>,
-    #[orca(optional, description = "Port VLAN id for untagged ingress.")]
+    #[orca(
+        default,
+        skip_if_none,
+        description = "Port VLAN id for untagged ingress."
+    )]
     pub pvid: Option<u16>,
 }
 
-#[orca_struct(eq, description = "One VLAN table entry.")]
+#[orca_struct]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[orca(rename_all = "camelCase", description = "One VLAN table entry.")]
 pub struct Vlan {
     pub id: u16,
     pub tagged: Vec<String>,
@@ -48,23 +58,35 @@ pub struct Vlan {
     pub members: Vec<String>,
 }
 
-#[orca_struct(eq, description = "Ingress VLAN handling for one port.")]
+#[orca_struct]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[orca(
+    rename_all = "camelCase",
+    description = "Ingress VLAN handling for one port."
+)]
 pub struct PortVlan {
     pub port: String,
     #[orca(
-        optional,
+        default,
+        skip_if_none,
         description = "SwOS VLAN mode: `disabled`, `optional` or `strict`."
     )]
     pub mode: Option<String>,
     #[orca(
-        optional,
+        default,
+        skip_if_none,
         description = "Accepted frames: `any`, `only tagged`, `only untagged`, or the RouterOS frame-types."
     )]
     pub receive: Option<String>,
     pub default_vlan_id: u16,
 }
 
-#[orca_struct(eq, description = "VLAN configuration of one device.")]
+#[orca_struct]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[orca(
+    rename_all = "camelCase",
+    description = "VLAN configuration of one device."
+)]
 pub struct VlanReport {
     #[orca(description = "Bridge VLAN filtering (RouterOS) or any port enforcing VLANs (SwOS).")]
     pub filtering: bool,
@@ -72,40 +94,57 @@ pub struct VlanReport {
     pub ports: Vec<PortVlan>,
 }
 
-#[orca_struct(eq, description = "Identity and software of one device.")]
+#[orca_struct]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[orca(
+    rename_all = "camelCase",
+    description = "Identity and software of one device."
+)]
 pub struct SystemDetail {
     pub os: Os,
     pub identity: String,
     pub model: String,
     pub os_version: String,
     #[orca(
-        optional,
+        default,
+        skip_if_none,
         description = "RouterBOOT firmware currently running (RouterOS)."
     )]
     pub firmware: Option<String>,
     #[orca(
-        optional,
+        default,
+        skip_if_none,
         description = "RouterBOOT firmware the installed RouterOS ships (RouterOS)."
     )]
     pub upgrade_firmware: Option<String>,
-    #[orca(optional)]
+    #[orca(default, skip_if_none)]
     pub serial: Option<String>,
     pub uptime: String,
 }
 
-#[orca_struct(eq, description = "One management service and who may reach it.")]
+#[orca_struct]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[orca(
+    rename_all = "camelCase",
+    description = "One management service and who may reach it."
+)]
 pub struct Service {
     pub name: String,
     pub enabled: bool,
-    #[orca(optional)]
+    #[orca(default, skip_if_none)]
     pub port: Option<u16>,
     #[orca(description = "Allowed source networks; empty means reachable from anywhere.")]
     pub allowed_addresses: Vec<String>,
-    #[orca(optional, description = "TLS certificate the service presents.")]
+    #[orca(
+        default,
+        skip_if_none,
+        description = "TLS certificate the service presents."
+    )]
     pub certificate: Option<String>,
 }
 
-#[orca_struct(copy, eq, hash)]
+#[orca_struct]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[orca(rename_all = "snake_case")]
 pub enum FindingId {
     VlanFilteringOff,
@@ -169,7 +208,12 @@ impl FindingId {
     }
 }
 
-#[orca_struct(eq, description = "One security audit finding on one device.")]
+#[orca_struct]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[orca(
+    rename_all = "camelCase",
+    description = "One security audit finding on one device."
+)]
 pub struct AuditFinding {
     pub id: FindingId,
     pub severity: Severity,

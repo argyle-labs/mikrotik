@@ -10,38 +10,38 @@ pub fn is_true(flag: &str) -> bool {
     matches!(flag, "true" | "yes")
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct Resource {
     pub board_name: String,
     pub version: String,
     pub uptime: String,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct Routerboard {
     pub current_firmware: String,
     pub upgrade_firmware: String,
     pub serial_number: String,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct Identity {
     pub name: String,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct PackageUpdate {
     pub channel: String,
     pub installed_version: String,
     pub latest_version: Option<String>,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct Interface {
     pub name: String,
     #[serde(rename = "type")]
@@ -51,32 +51,32 @@ pub struct Interface {
     pub comment: Option<String>,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct Bridge {
     pub name: String,
     pub vlan_filtering: String,
     pub protocol_mode: String,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct BridgePort {
     pub interface: String,
     pub pvid: String,
     pub frame_types: String,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct BridgeVlan {
     pub vlan_ids: String,
     pub tagged: String,
     pub untagged: String,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct IpService {
     pub name: String,
     pub port: String,
@@ -86,102 +86,102 @@ pub struct IpService {
     pub certificate: Option<String>,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct User {
     pub name: String,
     pub group: String,
     pub disabled: String,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct UserGroup {
     pub name: String,
     pub policy: String,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct Certificate {
     pub name: String,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct InterfaceListScope {
     pub allowed_interface_list: String,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct Discovery {
     pub discover_interface_list: String,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct Toggle {
     pub enabled: String,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct Dns {
     pub allow_remote_requests: String,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct Cloud {
     pub ddns_enabled: String,
     pub back_to_home_vpn: String,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct SnmpCommunity {
     pub name: String,
     pub disabled: String,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct LoggingRule {
     pub action: String,
     pub disabled: String,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct LoggingAction {
     pub name: String,
     pub target: String,
     pub remote: Option<String>,
 }
 
-#[orca_struct(deserialize_only, no_schema, default)]
-#[serde(rename_all = "kebab-case", default)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case", default)]
 pub struct ScriptOutput {
     pub ret: String,
 }
 
-#[orca_struct(serialize_only, no_schema)]
-#[serde(rename_all = "kebab-case")]
+#[derive(Serialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case")]
 struct ExecuteScript<'a> {
     script: &'a str,
     as_string: &'a str,
 }
 
-#[orca_struct(serialize_only, no_schema)]
-#[serde(rename_all = "kebab-case")]
+#[derive(Serialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case")]
 struct FileUpload<'a> {
     name: &'a str,
     contents: &'a str,
 }
 
-#[orca_struct(serialize_only, no_schema)]
-#[serde(rename_all = "kebab-case")]
+#[derive(Serialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case")]
 struct ImportFile<'a> {
     file_name: &'a str,
 }
