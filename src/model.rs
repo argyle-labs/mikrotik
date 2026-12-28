@@ -1,8 +1,7 @@
 use plugin_toolkit::contract::security::Severity;
 use plugin_toolkit::prelude::*;
 
-#[orca_struct]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[orca_struct(eq, copy)]
 #[orca(rename_all = "lowercase")]
 pub enum Os {
     Routeros,
@@ -21,8 +20,7 @@ impl std::str::FromStr for Os {
     }
 }
 
-#[orca_struct]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[orca_struct(eq)]
 #[orca(rename_all = "camelCase", description = "One switch port.")]
 pub struct Port {
     pub name: String,
@@ -47,8 +45,7 @@ pub struct Port {
     pub pvid: Option<u16>,
 }
 
-#[orca_struct]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[orca_struct(eq)]
 #[orca(rename_all = "camelCase", description = "One VLAN table entry.")]
 pub struct Vlan {
     pub id: u16,
@@ -58,8 +55,7 @@ pub struct Vlan {
     pub members: Vec<String>,
 }
 
-#[orca_struct]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[orca_struct(eq)]
 #[orca(
     rename_all = "camelCase",
     description = "Ingress VLAN handling for one port."
@@ -81,8 +77,7 @@ pub struct PortVlan {
     pub default_vlan_id: u16,
 }
 
-#[orca_struct]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[orca_struct(eq)]
 #[orca(
     rename_all = "camelCase",
     description = "VLAN configuration of one device."
@@ -94,8 +89,7 @@ pub struct VlanReport {
     pub ports: Vec<PortVlan>,
 }
 
-#[orca_struct]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[orca_struct(eq)]
 #[orca(
     rename_all = "camelCase",
     description = "Identity and software of one device."
@@ -122,8 +116,7 @@ pub struct SystemDetail {
     pub uptime: String,
 }
 
-#[orca_struct]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[orca_struct(eq)]
 #[orca(
     rename_all = "camelCase",
     description = "One management service and who may reach it."
@@ -143,8 +136,7 @@ pub struct Service {
     pub certificate: Option<String>,
 }
 
-#[orca_struct]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[orca_struct(eq, hash, copy)]
 #[orca(rename_all = "snake_case")]
 pub enum FindingId {
     VlanFilteringOff,
@@ -208,8 +200,7 @@ impl FindingId {
     }
 }
 
-#[orca_struct]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[orca_struct(eq)]
 #[orca(
     rename_all = "camelCase",
     description = "One security audit finding on one device."
