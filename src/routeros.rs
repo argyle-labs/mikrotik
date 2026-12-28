@@ -182,8 +182,24 @@ struct FileUpload<'a> {
 
 #[derive(Serialize)]
 #[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case")]
-struct ImportFile<'a> {
+struct DryRunImport<'a> {
     file_name: &'a str,
+    dry_run: &'a str,
+}
+
+#[derive(Serialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case")]
+struct RemoveFile<'a> {
+    numbers: &'a str,
+}
+
+#[derive(Serialize)]
+#[serde(crate = "plugin_toolkit::serde", rename_all = "kebab-case")]
+struct ResetConfiguration<'a> {
+    no_defaults: &'a str,
+    keep_users: &'a str,
+    skip_backup: &'a str,
+    run_after_reset: &'a str,
 }
 
 pub struct Snapshot {
@@ -308,26 +324,59 @@ impl RouterOs {
         Ok(out.ret)
     }
 
-    pub async fn import(&self, script: &str) -> Result<()> {
+    async fn post<B: plugin_toolkit::serde::Serialize>(&self, path: &str, body: &B) -> Result<()> {
+        self.send::<IgnoredAny>(
+            &format!("POST /rest/{path}"),
+            self.http.post(self.url(path)).json(body),
+        )
+        .await?;
+        Ok(())
+    }
+
+    pub async fn restore(&self, export: &str) -> Result<()> {
+        let script = restore_script(export);
         let upload = FileUpload {
             name: EXPORT_FILE,
-            contents: script,
+            contents: &script,
         };
         self.send::<IgnoredAny>(
             "PUT /rest/file",
             self.http.put(self.url("file")).json(&upload),
         )
         .await?;
-        let import = ImportFile {
+        let dry_run = DryRunImport {
             file_name: EXPORT_FILE,
+            dry_run: "",
         };
-        self.send::<IgnoredAny>(
-            "POST /rest/import",
-            self.http.post(self.url("import")).json(&import),
-        )
-        .await?;
-        Ok(())
+        if let Err(e) = self.post("import", &dry_run).await {
+            let cleanup = self
+                .post(
+                    "file/remove",
+                    &RemoveFile {
+                        numbers: EXPORT_FILE,
+                    },
+                )
+                .await;
+            return Err(match cleanup {
+                Ok(()) => e,
+                Err(c) => anyhow!("{e:#}; also failed to remove {EXPORT_FILE}: {c:#}"),
+            });
+        }
+        let reset = ResetConfiguration {
+            no_defaults: "yes",
+            keep_users: "yes",
+            skip_backup: "no",
+            run_after_reset: EXPORT_FILE,
+        };
+        self.post("system/reset-configuration", &reset).await
     }
+}
+
+pub fn restore_script(export: &str) -> String {
+    format!(
+        "{}\n/file remove [find name=\"{EXPORT_FILE}\"]\n",
+        export.trim_end()
+    )
 }
 
 fn csv(list: &str) -> Vec<String> {
@@ -336,6 +385,11 @@ fn csv(list: &str) -> Vec<String> {
         .filter(|s| !s.is_empty())
         .map(str::to_owned)
         .collect()
+}
+
+pub fn open_to_any(address: Option<&str>) -> bool {
+    let allowed = address.map(csv).unwrap_or_default();
+    allowed.is_empty() || allowed.iter().any(|a| a == "0.0.0.0/0" || a == "::/0")
 }
 
 fn vlan_ids(spec: &str) -> Vec<u16> {
@@ -452,7 +506,9 @@ pub mod tests {
                 r#"{"current-firmware":"7.11","upgrade-firmware":"7.20.6","serial-number":"HFG0959X5H2"}"#,
             ),
             identity: parse(r#"{"name":"speedy"}"#),
-            update: parse(r#"{"channel":"stable","installed-version":"7.20.6"}"#),
+            update: parse(
+                r#"{"channel":"stable","installed-version":"7.20.6","latest-version":"7.20.6"}"#,
+            ),
             interfaces: parse(
                 r#"[{"name":"gigabit_uplink_office","type":"ether","running":"true","disabled":"false","comment":"office: U6-Lite AP"},{"name":"sfp-sfpplus1","type":"ether","running":"false","disabled":"false","comment":"free"},{"name":"bridgeLocal","type":"bridge","running":"true","disabled":"false","comment":"defconf"}]"#,
             ),
@@ -492,6 +548,23 @@ pub mod tests {
                 r#"[{"name":"memory","target":"memory"},{"name":"remote","target":"remote","remote":"0.0.0.0"}]"#,
             ),
         }
+    }
+
+    #[test]
+    fn restore_script_removes_its_own_file() {
+        let script = restore_script("/system identity\nset name=speedy\n");
+        assert_eq!(
+            script,
+            "/system identity\nset name=speedy\n/file remove [find name=\"orca-restore.rsc\"]\n"
+        );
+    }
+
+    #[test]
+    fn open_to_any_treats_default_routes_as_unrestricted() {
+        assert!(open_to_any(None));
+        assert!(open_to_any(Some("")));
+        assert!(open_to_any(Some("10.10.10.0/24,0.0.0.0/0")));
+        assert!(!open_to_any(Some("10.10.10.0/24")));
     }
 
     #[test]

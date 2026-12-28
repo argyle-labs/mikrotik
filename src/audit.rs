@@ -128,7 +128,7 @@ pub fn routeros(
                 ],
             );
         }
-        if s.address.as_deref().is_none_or(str::is_empty) {
+        if routeros::open_to_any(s.address.as_deref()) {
             c.flag(
                 FindingId::ServiceUnrestricted,
                 Severity::Medium,
@@ -212,24 +212,34 @@ pub fn routeros(
         );
     }
 
-    if let Some(latest) = snap
+    let installed = &snap.update.installed_version;
+    match snap
         .update
         .latest_version
         .as_deref()
         .filter(|l| !l.is_empty())
     {
-        if latest != snap.update.installed_version {
-            c.flag(
-                FindingId::OsOutdated,
-                Severity::Medium,
-                format!(
-                    "RouterOS {} installed; {latest} is current on the {} channel",
-                    snap.update.installed_version, snap.update.channel
-                ),
-                "Install the current RouterOS release for the channel.",
-                &["Run /system/package/update/install during a maintenance window."],
-            );
-        }
+        Some(latest) if version_key(latest) > version_key(installed) => c.flag(
+            FindingId::OsOutdated,
+            Severity::Medium,
+            format!(
+                "RouterOS {installed} installed; {latest} is current on the {} channel",
+                snap.update.channel
+            ),
+            "Install the current RouterOS release for the channel.",
+            &["Run /system/package/update/install during a maintenance window."],
+        ),
+        Some(_) => {}
+        None => c.flag(
+            FindingId::OsOutdated,
+            Severity::Unknown,
+            format!(
+                "RouterOS {installed} installed; the device has not checked the {} channel, so the latest release is unknown",
+                snap.update.channel
+            ),
+            "Let the device learn the latest release so this check can compare versions.",
+            &["Run /system/package/update/check-for-updates, then audit again."],
+        ),
     }
 
     let whole_device = |list: &str| WHOLE_DEVICE_LISTS.contains(&list);
@@ -385,7 +395,15 @@ pub fn routeros(
 }
 
 fn version_key(v: &str) -> Vec<u64> {
-    v.split('.').filter_map(|p| p.parse().ok()).collect()
+    v.split_whitespace()
+        .next()
+        .unwrap_or_default()
+        .split('.')
+        .map_while(|part| {
+            let digits: String = part.chars().take_while(char::is_ascii_digit).collect();
+            digits.parse().ok()
+        })
+        .collect()
 }
 
 pub fn swos(device: &str, snap: &swos::Snapshot, shared_with: &[String]) -> Vec<AuditFinding> {
@@ -405,19 +423,23 @@ pub fn swos(device: &str, snap: &swos::Snapshot, shared_with: &[String]) -> Vec<
         );
     }
 
-    if let Some(latest) = &snap.latest_version {
-        if version_key(latest) > version_key(&snap.sys.full_version()) {
-            c.flag(
-                FindingId::OsOutdated,
-                Severity::Medium,
-                format!(
-                    "SwOS {} installed; {latest} is available",
-                    snap.sys.full_version()
-                ),
-                "Upgrade SwOS to the current release.",
-                &["Open Upgrade in the SwOS web UI and download the latest release."],
-            );
-        }
+    let installed = snap.sys.full_version();
+    match &snap.latest_version {
+        Some(latest) if version_key(latest) > version_key(&installed) => c.flag(
+            FindingId::OsOutdated,
+            Severity::Medium,
+            format!("SwOS {installed} installed; {latest} is available"),
+            "Upgrade SwOS to the current release.",
+            &["Open Upgrade in the SwOS web UI and download the latest release."],
+        ),
+        Some(_) => {}
+        None => c.flag(
+            FindingId::OsOutdated,
+            Severity::Unknown,
+            format!("SwOS {installed} installed; the latest release could not be fetched"),
+            "Check the latest SwOS release so this check can compare versions.",
+            &["Confirm orca can reach upgrade.mikrotik.com, then audit again."],
+        ),
     }
 
     if snap.sys.discovery_ports == all {
@@ -538,6 +560,45 @@ mod tests {
         ] {
             assert!(f.contains(&id), "{id} missing from {f:?}");
         }
+    }
+
+    fn os_outdated(f: &[AuditFinding]) -> Option<Severity> {
+        f.iter()
+            .find(|f| f.id == FindingId::OsOutdated)
+            .map(|f| f.severity)
+    }
+
+    #[test]
+    fn routeros_os_outdated_compares_versions_or_reports_unknown() {
+        let mut snap = routeros::tests::hardened();
+        snap.update.latest_version = Some("7.21".into());
+        assert_eq!(
+            os_outdated(&routeros("speedy", &snap, &[])),
+            Some(Severity::Medium)
+        );
+        snap.update.latest_version = Some("7.20.5".into());
+        assert_eq!(os_outdated(&routeros("speedy", &snap, &[])), None);
+        snap.update.latest_version = None;
+        assert_eq!(
+            os_outdated(&routeros("speedy", &snap, &[])),
+            Some(Severity::Unknown)
+        );
+    }
+
+    #[test]
+    fn swos_os_outdated_is_unknown_without_a_latest_release() {
+        let mut snap = swos::tests::pedro();
+        snap.latest_version = None;
+        assert_eq!(
+            os_outdated(&swos("pedro", &snap, &[])),
+            Some(Severity::Unknown)
+        );
+    }
+
+    #[test]
+    fn version_key_ignores_suffixes() {
+        assert!(version_key("7.21beta2") > version_key("7.20.6 (stable)"));
+        assert_eq!(version_key("7.20.6 (stable)"), vec![7, 20, 6]);
     }
 
     #[test]
