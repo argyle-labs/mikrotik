@@ -357,9 +357,10 @@ impl RouterOs {
                     },
                 )
                 .await;
-            return Err(cleanup.err().map_or(e, |c| {
-                anyhow!("{e:#}; also failed to remove {EXPORT_FILE}: {c:#}")
-            }));
+            return Err(match cleanup {
+                Ok(()) => e,
+                Err(c) => anyhow!("{e:#}; also failed to remove {EXPORT_FILE}: {c:#}"),
+            });
         }
         let reset = ResetConfiguration {
             no_defaults: "yes",
