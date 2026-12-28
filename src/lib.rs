@@ -1,15 +1,13 @@
-//! mikrotik service backend — MikroTik RouterOS device management.
-//!
-//! Implements `ServiceBackend` so the generic `service.*` tools
-//! (deploy/backup/restore/configure/status/connect/sync) drive mikrotik. No
-//! `#[orca_tool]`s — the only orca dep is `plugin-toolkit`. Modeled on the
-//! nfs StorageBackend. See orca/docs/PLUGIN-PROGRAM.md.
-#![allow(clippy::disallowed_types)]
+pub mod audit;
+pub mod backup;
+pub mod model;
+pub mod routeros;
+pub mod scanner;
+pub mod swos;
+pub mod tools;
 
 use plugin_toolkit::service::{Runtime, ServiceBackend, ServiceCapability};
 
-/// mikrotik backend. Holds only the provider name; per-instance endpoint/creds
-/// come from the instance id and `Routes` the generic `service.*` tools hand each op.
 #[derive(Debug, Clone)]
 pub struct MikrotikBackend {
     provider: &'static str,
@@ -26,9 +24,6 @@ impl ServiceBackend for MikrotikBackend {
         self.provider
     }
 
-    /// Runtimes mikrotik can be placed on. `service.deploy` hands the
-    /// `workload_spec` to a matching deploy target — this backend never
-    /// drives pct/docker itself (that mechanic lives in the deploy-target domain).
     fn runtimes(&self) -> Vec<Runtime> {
         vec![]
     }
@@ -43,13 +38,9 @@ impl ServiceBackend for MikrotikBackend {
     }
 
     fn default_port(&self) -> u16 {
-        8728
+        443
     }
 
-    /// In-workload paths holding config/data. This is ALL mikrotik declares for
-    /// backup — the generic pluggable backup (tar for containers/LXC, PBS for
-    /// Proxmox guests when available) snapshots these. No backup/restore code
-    /// here; those are inherited from ServiceBackend's defaults.
     fn data_paths(&self) -> Vec<String> {
         vec!["/config".to_string()]
     }

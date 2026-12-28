@@ -4,28 +4,34 @@
 
 # mikrotik
 
-MikroTik RouterOS powers MikroTik routers and switches; managed here over its API.
+MikroTik switches and routers for [orca](https://github.com/argyle-labs/orca):
+RouterOS 7 over its REST API and SwOS / SwOS Lite over its web endpoints.
 
-A first-party [orca](https://github.com/argyle-labs/orca) plugin (appliance integration).
+The plugin reads ports, VLANs, system details and management services, audits
+the device's security configuration, and backs up and restores its
+configuration through orca's generic backup seam. It never changes a device
+outside an explicit restore.
 
-This plugin **connects orca to an existing mikrotik install** — there's nothing to deploy here. Stand up mikrotik from the upstream project, then point orca at it.
+## Verbs
 
----
+- `mikrotik.interface.list` — ports with link, speed, comment and PVID
+- `mikrotik.vlan.list` — VLAN filtering, the VLAN table and per-port ingress handling
+- `mikrotik.system.detail` — model, OS version, firmware, serial, uptime, identity
+- `mikrotik.service.list` — management services and their address restrictions
+- `mikrotik.security.audit` — typed findings with evidence and remediation
 
-## Run it without orca
+Findings also flow into `security.scan` / `security.findings.*` through the
+`mikrotik/config-audit` scanner. Backups run through `backup.run` with kind
+`mikrotik`.
 
-Install mikrotik per the upstream project: <https://mikrotik.com/>. It listens on port `8728` by default; this plugin talks to that endpoint (host, credentials/token) — no container is deployed.
-
-
-See [mikrotik-setup.md](docs/mikrotik-setup.md) for worked operator notes.
-
-## With orca
-
-orca drives this plugin through its generic surface — rich, mikrotik-specific data comes back in the typed `service.status` payload, never bespoke tools.
+Every verb, field and finding id is listed in [CAPABILITIES.md](CAPABILITIES.md).
+Device preparation is in [docs/mikrotik-setup.md](docs/mikrotik-setup.md).
 
 ## Layout
 
-- `src/` — the plugin (pure Rust): the `ServiceBackend` descriptor + `configure` / `status`.
-- `docs/` — standalone operator notes.
-- [CAPABILITIES.md](CAPABILITIES.md) — the service-backend contract checklist.
-- `assets/` — plugin icon.
+- `src/routeros.rs` — RouterOS REST client and typed responses
+- `src/swos/` — SwOS client, digest auth and the `.b` body parser
+- `src/audit.rs` — the security checks
+- `src/scanner.rs` — the `security` seam scanner
+- `src/backup.rs` — the `backup_kind` seam
+- `src/tools.rs` — endpoint registry and verbs
