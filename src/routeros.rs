@@ -241,12 +241,12 @@ pub const EXPORT_FILE: &str = "orca-restore.rsc";
 impl RouterOs {
     pub fn new(
         base_url: &str,
-        user: &str,
+        user: &Secret<String>,
         password: &Secret<String>,
         insecure: bool,
     ) -> Result<Self> {
         let http = ApiClientBuilder::new()
-            .basic(user, password)?
+            .basic_auth(user, password)?
             .insecure(insecure)
             .build()?;
         Ok(Self {

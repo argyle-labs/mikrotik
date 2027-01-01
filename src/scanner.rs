@@ -4,8 +4,9 @@ use plugin_toolkit::contract::security::{
 use plugin_toolkit::contract::BoxFuture;
 use plugin_toolkit::prelude::*;
 
+use crate::instance;
 use crate::model::AuditFinding;
-use crate::tools::{audit_endpoint, endpoint_db};
+use crate::tools::audit_endpoint;
 
 #[derive(Deserialize)]
 #[serde(crate = "plugin_toolkit::serde", rename_all = "camelCase")]
@@ -83,11 +84,7 @@ fn resolve_endpoint(unit_id: &str) -> Result<String> {
         .flat_map(|c| &c.roots)
         .find_map(|n| find_node(n, unit_id))
         .ok_or_else(|| anyhow!("no unit {unit_id} in system topology"))?;
-    let names: Vec<String> = endpoint_db::list()?
-        .into_iter()
-        .filter(|r| r.enabled)
-        .map(|r| r.name)
-        .collect();
+    let names: Vec<String> = instance::enabled()?.into_iter().map(|i| i.name).collect();
     endpoint_for(claim, &names)
         .ok_or_else(|| anyhow!("unit {unit_id} is not a registered mikrotik endpoint"))
 }

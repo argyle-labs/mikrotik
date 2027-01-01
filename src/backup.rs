@@ -8,8 +8,9 @@ use plugin_toolkit::json::JsonRpcValue;
 use plugin_toolkit::prelude::*;
 use plugin_toolkit::reactor::block_on;
 
+use crate::instance;
 use crate::swos::{wire, BACKUP_PATH};
-use crate::tools::{connect, endpoint_db, Access, Device};
+use crate::tools::{connect, Access, Device};
 
 pub const KIND: &str = "mikrotik";
 const PREFIX: &str = "mikrotik.__backup_kind";
@@ -102,19 +103,14 @@ impl BackupKindPlugin for MikrotikBackup {
     }
 
     fn instances(&self) -> Result<Vec<String>, String> {
-        endpoint_db::list()
-            .map(|rows| {
-                rows.into_iter()
-                    .filter(|r| r.enabled)
-                    .map(|r| r.name)
-                    .collect()
-            })
+        instance::enabled()
+            .map(|rows| rows.into_iter().map(|i| i.name).collect())
             .map_err(|e| format!("{e:#}"))
     }
 
     fn backup(&self, payload_dir: &Path, instance: &str) -> Result<BackupOutcome, String> {
         block_on(async {
-            let device = connect(instance, Access::Admin).await?;
+            let device = connect(&instance::named(instance)?, Access::Admin).await?;
             let payload = capture(&device).await?;
             let file = artifact(&device);
             let out = outcome(file, &payload);
@@ -131,7 +127,7 @@ impl BackupKindPlugin for MikrotikBackup {
 
     fn restore(&self, payload_dir: &Path, instance: &str) -> Result<(), String> {
         block_on(async {
-            let device = connect(instance, Access::Admin).await?;
+            let device = connect(&instance::named(instance)?, Access::Admin).await?;
             let file = artifact(&device);
             let payload =
                 std::fs::read(payload_dir.join(file)).with_context(|| format!("read {file}"))?;

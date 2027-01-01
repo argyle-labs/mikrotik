@@ -1,8 +1,10 @@
 pub mod audit;
 pub mod backup;
+pub mod instance;
 pub mod model;
 pub mod routeros;
 pub mod scanner;
+pub mod seams;
 pub mod swos;
 pub mod tools;
 
